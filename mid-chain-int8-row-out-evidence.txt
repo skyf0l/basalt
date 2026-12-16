@@ -1,0 +1,584 @@
+qwen4exp: mid chain keeps the int8-row output projection on any card -- raw evidence
+=====================================================================================
+
+Base of the test, microbench and compile-time sections: main 9b055765f0bbc6232b9636432eae9f4803cdf6b6.
+The end-to-end section and the final test run: the commit d3f69c950 rebased on main e6a0bf7d1 (A = main e6a0bf7d1).
+Card: RTX 5070, sm_120, 48 SMs, power limit 250 W (nvidia-smi: "NVIDIA GeForce RTX 5070, 250.00 W").
+Build: Release, -DBUILD_TESTING=ON -DBASALT_MODELS=qwen4exp -DCMAKE_CUDA_ARCHITECTURES=120 -DBASALT_PYTHON_ENV=OFF.
+Every GPU run below ran alone on the card; no build ran during a GPU run.
+<build>/ is the build folder.
+
+
+1. <build>/mid_chain_parity --a3b-parity, main (before), exit 0
+---------------------------------------------------------------
+  type 14 grid 48 (round-robin): T=1..8 compared
+  type 14 grid 64: not supported
+  type 14 grid 63: not supported
+  type 14 grid 40 (round-robin): T=1..8 compared
+  type 14 grid 24 (round-robin): T=1..8 compared
+  type 14 grid 16 (round-robin): T=1..8 compared
+  type 8 grid 48 (round-robin): T=1..8 compared
+  type 8 grid 64: not supported
+  type 8 grid 63: not supported
+  type 8 grid 40 (round-robin): T=1..8 compared
+  type 8 grid 24 (round-robin): T=1..8 compared
+  type 8 grid 16 (round-robin): T=1..8 compared
+mid_chain_parity --a3b-parity: bitwise (132 launches, 4 of them stamped with every point in its record)
+
+
+2. <build>/mid_chain_parity --a3b-parity, this change, exit 0
+-------------------------------------------------------------
+(grid 0 is the device's grid, 48 on this card, so the CPU reference lines appear for it and for 48; grids 64 and 63
+are larger than the card.)
+  type 1001 out_exact: n_in 4096 yes, n_in 2048 no (the layout rule: no)
+  type 14 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 0.000365 (max |y| 4.02e+03), z 0.00041 (4.54e+03), out not in the chain 0 (0)
+  type 14 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 0.00043 (max |y| 5.16e+03), z 0.000436 (4.79e+03), out not in the chain 0 (0)
+  type 14 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 64: not supported
+  type 14 grid 63: not supported
+  type 14 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 0.000365 (max |y| 4.02e+03), z 0.00041 (4.54e+03), out not in the chain 0 (0)
+  type 14 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 0.00043 (max |y| 5.16e+03), z 0.000436 (4.79e+03), out not in the chain 0 (0)
+  type 14 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 40 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 24 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 16 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 194), z 1.75e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 206), z 1.91e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 64: not supported
+  type 8 grid 63: not supported
+  type 8 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 194), z 1.75e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 206), z 1.91e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 40 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 24 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 16 (round-robin): T=1..8 compared, T-prefix 0
+  type 1001 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 190), z 1.66e-05 (201), out 1.85e-05 (154)
+  type 1001 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 193), z 2.06e-05 (201), out 1.85e-05 (156)
+  type 1001 grid 48 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 64: not supported
+  type 1001 grid 63: not supported
+  type 1001 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 190), z 1.66e-05 (201), out 1.85e-05 (154)
+  type 1001 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 193), z 2.06e-05 (201), out 1.85e-05 (156)
+  type 1001 grid 48 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 40 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 24 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 16 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+mid_chain_parity --a3b-parity: bitwise (244 launches, 4 of them stamped with every point in its record), 12 windows within the CPU reference
+
+
+3. Seen red, the bits: the chain's int8-row out phase broken on purpose, exit 1
+-------------------------------------------------------------------------------
+Temporary edit in mid_chain.cu, after the int8-row scale is applied in the out phase:
+    if (P.geo.to == kNativeI8Row && ot == 0 && row == 0) bov = -bov;
+(output row 0 of every window negated, int8-row only). This run predates the out_exact line of the test, so that
+line is absent.
+  type 14 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 0.000365 (max |y| 4.02e+03), z 0.00041 (4.54e+03), out not in the chain 0 (0)
+  type 14 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 0.00043 (max |y| 5.16e+03), z 0.000436 (4.79e+03), out not in the chain 0 (0)
+  type 14 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 64: not supported
+  type 14 grid 63: not supported
+  type 14 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 0.000365 (max |y| 4.02e+03), z 0.00041 (4.54e+03), out not in the chain 0 (0)
+  type 14 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 0.00043 (max |y| 5.16e+03), z 0.000436 (4.79e+03), out not in the chain 0 (0)
+  type 14 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 40 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 24 (round-robin): T=1..8 compared, T-prefix 0
+  type 14 grid 16 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 194), z 1.75e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 206), z 1.91e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 64: not supported
+  type 8 grid 63: not supported
+  type 8 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 194), z 1.75e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.23e-05 (max |y| 206), z 1.91e-05 (182), out not in the chain 0 (0)
+  type 8 grid 48 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 40 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 24 (round-robin): T=1..8 compared, T-prefix 0
+  type 8 grid 16 (round-robin): T=1..8 compared, T-prefix 0
+  type 1001 grid 0 T=1 first launch: bo differs in 1 bytes
+  type 1001 grid 0 T=1 second launch: bo differs in 1 bytes
+  type 1001 grid 0 T=2 first launch: bo differs in 2 bytes
+  type 1001 grid 0 T=2 second launch: bo differs in 2 bytes
+  type 1001 grid 0 T=3 first launch: bo differs in 3 bytes
+  type 1001 grid 0 T=3 second launch: bo differs in 3 bytes
+  type 1001 grid 0 T=4 first launch: bo differs in 4 bytes
+  type 1001 grid 0 T=4 second launch: bo differs in 4 bytes
+  type 1001 grid 0 T=5 first launch: bo differs in 5 bytes
+  type 1001 grid 0 T=5 second launch: bo differs in 5 bytes
+  type 1001 grid 0 T=6 first launch: bo differs in 6 bytes
+  type 1001 grid 0 T=6 second launch: bo differs in 6 bytes
+  type 1001 grid 0 T=7 first launch: bo differs in 7 bytes
+  type 1001 grid 0 T=7 second launch: bo differs in 7 bytes
+  type 1001 grid 0 T=8 first launch: bo differs in 8 bytes
+  type 1001 grid 0 T=8 second launch: bo differs in 8 bytes
+  type 1001 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 190), z 1.66e-05 (201), out 207 (154)
+CPU reference: too far
+  type 1001 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 193), z 2.06e-05 (201), out 207 (156)
+CPU reference: too far
+  type 1001 grid 48 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 64: not supported
+  type 1001 grid 63: not supported
+  type 1001 grid 48 T=1 first launch: bo differs in 1 bytes
+  type 1001 grid 48 T=1 second launch: bo differs in 1 bytes
+  type 1001 grid 48 T=2 first launch: bo differs in 2 bytes
+  type 1001 grid 48 T=2 second launch: bo differs in 2 bytes
+  type 1001 grid 48 T=3 first launch: bo differs in 3 bytes
+  type 1001 grid 48 T=3 second launch: bo differs in 3 bytes
+  type 1001 grid 48 T=4 first launch: bo differs in 4 bytes
+  type 1001 grid 48 T=4 second launch: bo differs in 4 bytes
+  type 1001 grid 48 T=5 first launch: bo differs in 5 bytes
+  type 1001 grid 48 T=5 second launch: bo differs in 5 bytes
+  type 1001 grid 48 T=6 first launch: bo differs in 6 bytes
+  type 1001 grid 48 T=6 second launch: bo differs in 6 bytes
+  type 1001 grid 48 T=7 first launch: bo differs in 7 bytes
+  type 1001 grid 48 T=7 second launch: bo differs in 7 bytes
+  type 1001 grid 48 T=8 first launch: bo differs in 8 bytes
+  type 1001 grid 48 T=8 second launch: bo differs in 8 bytes
+  type 1001 grid 48 CPU double reference (T=3, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 190), z 1.66e-05 (201), out 207 (154)
+CPU reference: too far
+  type 1001 grid 48 CPU double reference (T=8, vs the q8_1 rows the chain reads): max abs error qkv 2.57e-05 (max |y| 193), z 2.06e-05 (201), out 207 (156)
+CPU reference: too far
+  type 1001 grid 48 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 40 T=1..8 first and second launch: bo differs in T bytes (16 lines, as for grid 48)
+  type 1001 grid 40 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 24 T=1..8 first and second launch: bo differs in T bytes (16 lines, as for grid 48)
+  type 1001 grid 24 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 16 T=1..8 first and second launch: bo differs in T bytes (16 lines, as for grid 48)
+  type 1001 grid 16 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+mid_chain_parity --a3b-parity: 84 differing outputs, 244 launches, 12 CPU reference windows
+(The grid 40, 24 and 16 blocks are condensed above; each printed the same 16 "bo differs in T bytes" lines as grid 48.)
+Restored: exit 0, "bitwise (244 launches, ...), 12 windows within the CPU reference".
+
+
+4. Seen red, the decision: the `n_in == 4096 &&` condition removed from mid_chain_out_exact, exit 1
+---------------------------------------------------------------------------------------------------
+The output equals section 2 except for these lines:
+  type 1001 out_exact: n_in 4096 yes, n_in 2048 yes (the layout rule: no)
+  type 1001 out_exact: wrong decision
+mid_chain_parity --a3b-parity: 1 differing outputs, 244 launches, 12 CPU reference windows
+Restored: exit 0, output byte-identical to section 2.
+
+
+5. ctest, this change, exit 0
+-----------------------------
+ctest --output-on-failure -R "^(mid_chain_parity|mid_chain_parity_a3b|mid_chain_hold|mid_chain_hold_abort|dense_tc_parity)$"
+    Start 121: dense_tc_parity
+1/5 Test #121: dense_tc_parity ..................   Passed    8.60 sec
+    Start 135: mid_chain_parity
+2/5 Test #135: mid_chain_parity .................   Passed   34.63 sec
+    Start 136: mid_chain_parity_a3b
+3/5 Test #136: mid_chain_parity_a3b .............   Passed    3.67 sec
+    Start 137: mid_chain_hold
+4/5 Test #137: mid_chain_hold ...................   Passed    0.68 sec
+    Start 138: mid_chain_hold_abort
+5/5 Test #138: mid_chain_hold_abort .............   Passed    0.69 sec
+
+100% tests passed out of 5
+
+Label Time Summary:
+gpu    =  48.27 sec*proc (5 tests)
+
+Total Test time (real) =  48.27 sec
+
+
+6. Microbench: <build>/mid_chain_parity --a3b-bench --i8, this change, 5 runs, each exit 0
+-----------------------------------------------------------------------------------------
+A = "mid_chain without it, then dense_tc" (main's behaviour on this card), B = "mid_chain, output projection in it".
+The kernel code is identical in both; within a run the modes alternate per window width.
+
+run 1
+Qwen4-35B-A3B mid chain (type 1001 pair 25.21 MB a layer, out in the chain: yes), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               63.99     394.1
+  1   mid_chain pair only                         48.27     522.4
+  1   dense_tc_pair (today's pair kernel)         40.98     615.3
+  1   dense_tc, same bytes as one projection      40.96     615.6
+  1   mid_chain, output projection in it          64.01     393.9
+  1   mid_chain without it, then dense_tc         67.20     375.2
+  1   dense_tc_pair, dec_gdn_rec, dense_tc        67.07     375.9
+  2   mid_chain (pair + recurrence)               65.55     384.7
+  2   mid_chain pair only                         48.30     522.1
+  2   dense_tc_pair (today's pair kernel)         41.23     611.6
+  2   dense_tc, same bytes as one projection      41.23     611.6
+  2   mid_chain, output projection in it          65.60     384.4
+  2   mid_chain without it, then dense_tc         68.71     367.0
+  2   dense_tc_pair, dec_gdn_rec, dense_tc        70.07     359.9
+  3   mid_chain (pair + recurrence)               66.69     378.1
+  3   mid_chain pair only                         48.99     514.7
+  3   dense_tc_pair (today's pair kernel)         41.55     606.9
+  3   dense_tc, same bytes as one projection      41.57     606.5
+  3   mid_chain, output projection in it          66.74     377.8
+  3   mid_chain without it, then dense_tc         71.85     351.0
+  3   dense_tc_pair, dec_gdn_rec, dense_tc        74.36     339.1
+  4   mid_chain (pair + recurrence)               68.27     369.3
+  4   mid_chain pair only                         49.50     509.4
+  4   dense_tc_pair (today's pair kernel)         42.00     600.4
+  4   dense_tc, same bytes as one projection      41.99     600.5
+  4   mid_chain, output projection in it          68.51     368.0
+  4   mid_chain without it, then dense_tc         74.10     340.3
+  4   dense_tc_pair, dec_gdn_rec, dense_tc        77.28     326.3
+  8   mid_chain (pair + recurrence)               74.42     338.8
+  8   mid_chain pair only                         48.38     521.2
+  8   dense_tc_pair (today's pair kernel)         51.79     486.9
+  8   dense_tc, same bytes as one projection      51.70     487.7
+  8   mid_chain, output projection in it          74.07     340.4
+  8   mid_chain without it, then dense_tc         85.46     295.1
+  8   dense_tc_pair, dec_gdn_rec, dense_tc       103.71     243.1
+a3b bench: no error
+
+run 2
+Qwen4-35B-A3B mid chain (type 1001 pair 25.21 MB a layer, out in the chain: yes), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               63.94     394.3
+  1   mid_chain pair only                         48.23     522.8
+  1   dense_tc_pair (today's pair kernel)         40.96     615.6
+  1   dense_tc, same bytes as one projection      40.96     615.6
+  1   mid_chain, output projection in it          63.98     394.1
+  1   mid_chain without it, then dense_tc         67.21     375.2
+  1   dense_tc_pair, dec_gdn_rec, dense_tc        67.09     375.8
+  2   mid_chain (pair + recurrence)               65.61     384.3
+  2   mid_chain pair only                         48.28     522.2
+  2   dense_tc_pair (today's pair kernel)         41.23     611.6
+  2   dense_tc, same bytes as one projection      41.24     611.5
+  2   mid_chain, output projection in it          65.64     384.1
+  2   mid_chain without it, then dense_tc         68.72     366.9
+  2   dense_tc_pair, dec_gdn_rec, dense_tc        70.13     359.6
+  3   mid_chain (pair + recurrence)               66.74     377.8
+  3   mid_chain pair only                         48.98     514.8
+  3   dense_tc_pair (today's pair kernel)         41.57     606.6
+  3   dense_tc, same bytes as one projection      41.56     606.6
+  3   mid_chain, output projection in it          66.71     378.0
+  3   mid_chain without it, then dense_tc         71.87     350.8
+  3   dense_tc_pair, dec_gdn_rec, dense_tc        74.43     338.8
+  4   mid_chain (pair + recurrence)               68.53     368.0
+  4   mid_chain pair only                         49.55     508.8
+  4   dense_tc_pair (today's pair kernel)         42.01     600.3
+  4   dense_tc, same bytes as one projection      41.99     600.5
+  4   mid_chain, output projection in it          68.43     368.5
+  4   mid_chain without it, then dense_tc         74.07     340.4
+  4   dense_tc_pair, dec_gdn_rec, dense_tc        77.24     326.5
+  8   mid_chain (pair + recurrence)               74.36     339.1
+  8   mid_chain pair only                         48.05     524.8
+  8   dense_tc_pair (today's pair kernel)         51.39     490.6
+  8   dense_tc, same bytes as one projection      51.38     490.8
+  8   mid_chain, output projection in it          74.13     340.1
+  8   mid_chain without it, then dense_tc         85.42     295.2
+  8   dense_tc_pair, dec_gdn_rec, dense_tc       103.77     243.0
+a3b bench: no error
+
+run 3
+Qwen4-35B-A3B mid chain (type 1001 pair 25.21 MB a layer, out in the chain: yes), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               63.65     396.1
+  1   mid_chain pair only                         47.92     526.1
+  1   dense_tc_pair (today's pair kernel)         40.64     620.5
+  1   dense_tc, same bytes as one projection      40.66     620.2
+  1   mid_chain, output projection in it          63.66     396.1
+  1   mid_chain without it, then dense_tc         66.56     378.9
+  1   dense_tc_pair, dec_gdn_rec, dense_tc        66.18     381.0
+  2   mid_chain (pair + recurrence)               65.20     386.7
+  2   mid_chain pair only                         47.94     526.0
+  2   dense_tc_pair (today's pair kernel)         40.93     616.0
+  2   dense_tc, same bytes as one projection      40.93     616.0
+  2   mid_chain, output projection in it          65.26     386.4
+  2   mid_chain without it, then dense_tc         68.14     370.0
+  2   dense_tc_pair, dec_gdn_rec, dense_tc        69.19     364.4
+  3   mid_chain (pair + recurrence)               66.46     379.4
+  3   mid_chain pair only                         48.68     518.0
+  3   dense_tc_pair (today's pair kernel)         41.25     611.3
+  3   dense_tc, same bytes as one projection      41.23     611.5
+  3   mid_chain, output projection in it          66.42     379.6
+  3   mid_chain without it, then dense_tc         71.37     353.3
+  3   dense_tc_pair, dec_gdn_rec, dense_tc        73.46     343.3
+  4   mid_chain (pair + recurrence)               68.03     370.6
+  4   mid_chain pair only                         49.19     512.6
+  4   dense_tc_pair (today's pair kernel)         41.67     605.1
+  4   dense_tc, same bytes as one projection      41.67     605.1
+  4   mid_chain, output projection in it          68.08     370.4
+  4   mid_chain without it, then dense_tc         73.51     343.0
+  4   dense_tc_pair, dec_gdn_rec, dense_tc        76.25     330.7
+  8   mid_chain (pair + recurrence)               74.10     340.3
+  8   mid_chain pair only                         48.08     524.5
+  8   dense_tc_pair (today's pair kernel)         51.39     490.7
+  8   dense_tc, same bytes as one projection      51.36     490.9
+  8   mid_chain, output projection in it          74.13     340.2
+  8   mid_chain without it, then dense_tc         85.46     295.1
+  8   dense_tc_pair, dec_gdn_rec, dense_tc       103.75     243.0
+a3b bench: no error
+
+run 4
+Qwen4-35B-A3B mid chain (type 1001 pair 25.21 MB a layer, out in the chain: yes), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               64.00     394.0
+  1   mid_chain pair only                         48.22     522.9
+  1   dense_tc_pair (today's pair kernel)         40.96     615.6
+  1   dense_tc, same bytes as one projection      40.97     615.4
+  1   mid_chain, output projection in it          64.00     394.0
+  1   mid_chain without it, then dense_tc         67.23     375.1
+  1   dense_tc_pair, dec_gdn_rec, dense_tc        67.10     375.8
+  2   mid_chain (pair + recurrence)               65.65     384.1
+  2   mid_chain pair only                         48.28     522.3
+  2   dense_tc_pair (today's pair kernel)         41.23     611.6
+  2   dense_tc, same bytes as one projection      41.22     611.7
+  2   mid_chain, output projection in it          65.63     384.2
+  2   mid_chain without it, then dense_tc         68.75     366.8
+  2   dense_tc_pair, dec_gdn_rec, dense_tc        70.10     359.7
+  3   mid_chain (pair + recurrence)               66.77     377.6
+  3   mid_chain pair only                         49.06     514.0
+  3   dense_tc_pair (today's pair kernel)         41.57     606.6
+  3   dense_tc, same bytes as one projection      41.57     606.5
+  3   mid_chain, output projection in it          66.73     377.9
+  3   mid_chain without it, then dense_tc         71.90     350.7
+  3   dense_tc_pair, dec_gdn_rec, dense_tc        74.39     338.9
+  4   mid_chain (pair + recurrence)               68.36     368.8
+  4   mid_chain pair only                         49.58     508.6
+  4   dense_tc_pair (today's pair kernel)         42.01     600.3
+  4   dense_tc, same bytes as one projection      42.01     600.2
+  4   mid_chain, output projection in it          68.45     368.4
+  4   mid_chain without it, then dense_tc         74.11     340.2
+  4   dense_tc_pair, dec_gdn_rec, dense_tc        77.25     326.4
+  8   mid_chain (pair + recurrence)               74.44     338.7
+  8   mid_chain pair only                         48.39     521.1
+  8   dense_tc_pair (today's pair kernel)         51.78     487.0
+  8   dense_tc, same bytes as one projection      51.78     487.0
+  8   mid_chain, output projection in it          74.42     338.8
+  8   mid_chain without it, then dense_tc         86.10     292.8
+  8   dense_tc_pair, dec_gdn_rec, dense_tc       104.34     241.7
+a3b bench: no error
+
+run 5
+Qwen4-35B-A3B mid chain (type 1001 pair 25.21 MB a layer, out in the chain: yes), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               63.95     394.3
+  1   mid_chain pair only                         48.25     522.6
+  1   dense_tc_pair (today's pair kernel)         40.97     615.4
+  1   dense_tc, same bytes as one projection      40.98     615.4
+  1   mid_chain, output projection in it          64.00     394.0
+  1   mid_chain without it, then dense_tc         66.79     377.5
+  1   dense_tc_pair, dec_gdn_rec, dense_tc        66.16     381.1
+  2   mid_chain (pair + recurrence)               65.19     386.8
+  2   mid_chain pair only                         47.96     525.8
+  2   dense_tc_pair (today's pair kernel)         40.94     615.9
+  2   dense_tc, same bytes as one projection      40.94     616.0
+  2   mid_chain, output projection in it          65.24     386.5
+  2   mid_chain without it, then dense_tc         68.13     370.1
+  2   dense_tc_pair, dec_gdn_rec, dense_tc        69.22     364.3
+  3   mid_chain (pair + recurrence)               66.51     379.1
+  3   mid_chain pair only                         48.71     517.6
+  3   dense_tc_pair (today's pair kernel)         41.24     611.4
+  3   dense_tc, same bytes as one projection      41.24     611.4
+  3   mid_chain, output projection in it          66.47     379.3
+  3   mid_chain without it, then dense_tc         71.38     353.2
+  3   dense_tc_pair, dec_gdn_rec, dense_tc        73.47     343.2
+  4   mid_chain (pair + recurrence)               68.05     370.5
+  4   mid_chain pair only                         49.18     512.7
+  4   dense_tc_pair (today's pair kernel)         41.68     605.0
+  4   dense_tc, same bytes as one projection      41.68     605.0
+  4   mid_chain, output projection in it          68.12     370.2
+  4   mid_chain without it, then dense_tc         73.46     343.3
+  4   dense_tc_pair, dec_gdn_rec, dense_tc        76.22     330.8
+  8   mid_chain (pair + recurrence)               74.13     340.2
+  8   mid_chain pair only                         48.05     524.8
+  8   dense_tc_pair (today's pair kernel)         51.36     490.9
+  8   dense_tc, same bytes as one projection      51.39     490.6
+  8   mid_chain, output projection in it          74.11     340.2
+  8   mid_chain without it, then dense_tc         85.40     295.3
+  8   dense_tc_pair, dec_gdn_rec, dense_tc       103.73     243.1
+a3b bench: no error
+
+Medians over the 5 runs (GB/s over 33.6 MB a layer: the qkv and z projections, 12288 x (2048 + 4) bytes, plus the
+output projection, 2048 x (4096 + 4) bytes):
+T=1 A 67.20 (500.2 GB/s) B 64.00 (525.2 GB/s) unfused 67.07 B/A -4.8%  A runs [67.2, 67.21, 66.56, 67.23, 66.79] B runs [64.01, 63.98, 63.66, 64.0, 64.0]
+T=2 A 68.71 (489.2 GB/s) B 65.60 (512.4 GB/s) unfused 70.07 B/A -4.5%  A runs [68.71, 68.72, 68.14, 68.75, 68.13] B runs [65.6, 65.64, 65.26, 65.63, 65.24]
+T=3 A 71.85 (467.8 GB/s) B 66.71 (503.8 GB/s) unfused 74.36 B/A -7.2%  A runs [71.85, 71.87, 71.37, 71.9, 71.38] B runs [66.74, 66.71, 66.42, 66.73, 66.47]
+T=4 A 74.07 (453.8 GB/s) B 68.43 (491.2 GB/s) unfused 77.24 B/A -7.6%  A runs [74.1, 74.07, 73.51, 74.11, 73.46] B runs [68.51, 68.43, 68.08, 68.45, 68.12]
+T=8 A 85.46 (393.3 GB/s) B 74.13 (453.4 GB/s) unfused 103.75 B/A -13.3%  A runs [85.46, 85.42, 85.46, 86.1, 85.4] B runs [74.07, 74.13, 74.13, 74.42, 74.11]
+These runs were taken before mid_chain_out_exact was restricted to n_in 4096; the timed projection is 4096 wide, so the
+decision for it is the same.
+
+
+7. Control: <build>/mid_chain_parity --a3b-bench (Q6_K, unaffected), main's executable then this change's, each exit 0
+-----------------------------------------------------------------------------------------------------------------------
+main:
+Qwen4-35B-A3B mid chain (Q6_K pair 20.64 MB a layer, out in the chain: no), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               43.11     478.8
+  1   mid_chain pair only                         39.32     525.1
+  1   dense_tc_pair (today's pair kernel)         34.44     599.5
+  1   dense_tc, same bytes as one projection      34.80     593.2
+  3   mid_chain (pair + recurrence)               46.57     443.3
+  3   mid_chain pair only                         39.64     520.8
+  3   dense_tc_pair (today's pair kernel)         34.43     599.6
+  3   dense_tc, same bytes as one projection      34.82     592.9
+  8   mid_chain (pair + recurrence)               54.34     379.9
+  8   mid_chain pair only                         39.79     518.9
+  8   dense_tc_pair (today's pair kernel)         34.60     596.6
+  8   dense_tc, same bytes as one projection      35.01     589.6
+phase times (stamps, cold, plain launches; us after the first CTA's wait, median over layers; CTA first/median/last):
+  T  mode        pair-end f/m/l          last stamp of any CTA
+  1  chain         34.2/  36.7/  38.5       42.0   (48 layers stamped)
+  1  pair only     34.3/  36.5/  38.1       38.1   (48 layers stamped)
+  3  chain         34.9/  36.7/  38.9       45.3   (48 layers stamped)
+  3  pair only     34.8/  36.5/  38.5       38.5   (48 layers stamped)
+  8  chain         35.1/  36.9/  38.9       53.4   (48 layers stamped)
+  8  pair only     35.0/  36.9/  38.5       38.5   (48 layers stamped)
+a3b bench: no error
+
+this change:
+Qwen4-35B-A3B mid chain (type 14 pair 20.64 MB a layer, out in the chain: no), cold: 48 distinct layers, plain launches in a graph, 20 reps
+  T                                            us/layer   GB/s of the pair's bytes
+  1   mid_chain (pair + recurrence)               43.12     478.7
+  1   mid_chain pair only                         39.33     525.0
+  1   dense_tc_pair (today's pair kernel)         34.41     599.9
+  1   dense_tc, same bytes as one projection      34.83     592.7
+  1   dense_tc_pair, dec_gdn_rec, dense_tc        58.81     351.0
+  2   mid_chain (pair + recurrence)               44.51     463.8
+  2   mid_chain pair only                         39.32     525.0
+  2   dense_tc_pair (today's pair kernel)         34.42     599.7
+  2   dense_tc, same bytes as one projection      34.80     593.2
+  2   dense_tc_pair, dec_gdn_rec, dense_tc        61.63     334.9
+  3   mid_chain (pair + recurrence)               46.66     442.4
+  3   mid_chain pair only                         39.68     520.3
+  3   dense_tc_pair (today's pair kernel)         34.43     599.5
+  3   dense_tc, same bytes as one projection      34.83     592.7
+  3   dense_tc_pair, dec_gdn_rec, dense_tc        64.89     318.1
+  4   mid_chain (pair + recurrence)               48.39     426.7
+  4   mid_chain pair only                         39.95     516.8
+  4   dense_tc_pair (today's pair kernel)         34.49     598.6
+  4   dense_tc, same bytes as one projection      34.84     592.5
+  4   dense_tc_pair, dec_gdn_rec, dense_tc        67.65     305.1
+  8   mid_chain (pair + recurrence)               54.30     380.2
+  8   mid_chain pair only                         39.80     518.6
+  8   dense_tc_pair (today's pair kernel)         34.61     596.4
+  8   dense_tc, same bytes as one projection      35.02     589.5
+  8   dense_tc_pair, dec_gdn_rec, dense_tc        79.64     259.2
+phase times (stamps, cold, plain launches; us after the first CTA's wait, median over layers; CTA first/median/last):
+  T  mode        pair-end f/m/l          last stamp of any CTA
+  1  chain         34.5/  36.7/  38.5       42.3   (48 layers stamped)
+  1  pair only     34.4/  36.5/  38.2       38.2   (48 layers stamped)
+  3  chain         34.9/  36.6/  38.7       45.3   (48 layers stamped)
+  3  pair only     34.5/  36.6/  38.6       38.6   (48 layers stamped)
+  8  chain         35.1/  36.8/  39.0       53.2   (48 layers stamped)
+  8  pair only     35.0/  36.8/  38.6       38.6   (48 layers stamped)
+a3b bench: no error
+
+
+8. Compile time: nvcc --time on src/models/qwen4exp/kernels/mid_chain.cu alone
+------------------------------------------------------------------------------
+Command: the build's own command for the object of mid_chain.cu in model_qwen4exp_kernels (from `ninja -t commands`),
+output to a separate object, plus --time <csv>; nvcc 13.5. main's file was compiled from a copy of
+`git show main:src/models/qwen4exp/kernels/mid_chain.cu`, with -I<source>/src/models/qwen4exp/kernels so its quoted
+includes resolve to the same headers; the same -I was passed for the change. Run order: main, change, main, change.
+These runs predate the n_in 4096 restriction, a one-condition host change.
+CSV columns kept: phase name, arch, metric, unit (the input and output columns name temporary files).
+
+main run 1 (wall 34 s)
+g++ (preprocessing 4) ,  , 293.6030 , ms
+cudafe++ , compute_120 , 1181.8101 , ms
+g++ (preprocessing 1) , compute_120 , 295.4990 , ms
+cicc , compute_120 , 18657.6934 , ms
+ptxas , sm_120 , 11952.8350 , ms
+fatbinary ,  , 152.1290 , ms
+g++ (compiling) , compute_120 , 1691.1880 , ms
+nvcc (driver) ,  , 0.4102 , ms
+
+change run 1 (wall 34 s)
+g++ (preprocessing 4) ,  , 295.5280 , ms
+cudafe++ , compute_120 , 1184.5300 , ms
+g++ (preprocessing 1) , compute_120 , 296.0720 , ms
+cicc , compute_120 , 18295.4180 , ms
+ptxas , sm_120 , 11734.3096 , ms
+fatbinary ,  , 155.0220 , ms
+g++ (compiling) , compute_120 , 1669.1510 , ms
+nvcc (driver) ,  , 0.4727 , ms
+
+main run 2 (wall 33 s)
+g++ (preprocessing 4) ,  , 291.4280 , ms
+cudafe++ , compute_120 , 1185.5911 , ms
+g++ (preprocessing 1) , compute_120 , 300.4730 , ms
+cicc , compute_120 , 18105.6738 , ms
+ptxas , sm_120 , 11628.7158 , ms
+fatbinary ,  , 155.0220 , ms
+g++ (compiling) , compute_120 , 1679.7900 , ms
+nvcc (driver) ,  , 0.4688 , ms
+
+change run 2 (wall 34 s)
+g++ (preprocessing 4) ,  , 291.9180 , ms
+cudafe++ , compute_120 , 1223.4709 , ms
+g++ (preprocessing 1) , compute_120 , 302.5170 , ms
+cicc , compute_120 , 18573.4473 , ms
+ptxas , sm_120 , 11928.8799 , ms
+fatbinary ,  , 154.1150 , ms
+g++ (compiling) , compute_120 , 1698.8210 , ms
+nvcc (driver) ,  , 0.4414 , ms
+
+Sum of phases: main 34.2 s and 33.4 s, change 33.6 s and 34.2 s.
+tests/models/qwen4exp/kernels/mid_chain_parity.cpp is host C++ (g++), so it has no nvcc timing.
+
+
+9. Related pull requests
+------------------------
+Searched (all states) for: mid_chain, "mid chain", int8-row, mid_chain_out_exact, dense_sk, "output projection".
+- #849 (merged): introduced mid_chain_out_exact.
+- #1473 (merged): the chain's grid split (mid_chain.cu, mid_chain_parity.cpp); not the out decision.
+- #2294, #2402, #2494 (open): add mid_chain_a3b_tp2.cu (16 GDN value heads, a 2048-wide output projection) and edit
+  mid_chain.cu next to mid_chain_out_exact. With the n_in 4096 restriction their int8-row decision stays the layout
+  rule, as on main.
+- #2230 (open): bounded-wait timeouts in the mid chain; edits the out phase's wait for the recurrence rows, not
+  mid_chain_out_exact.
+- #2848 (open): verify window of 16 tokens; edits record_layer.cpp and dense_tc. kMidChainMaxT stays 8 here.
+- #2709 (open): dense_sk_q8.cu only. #1583 (closed): test only.
+No pull request changes the same decision.
+
+Tests on the rebased commit d3f69c950 (on main e6a0bf7d1)
+---------------------------------------------------------
+ctest -R "^(mid_chain_parity|mid_chain_parity_a3b|mid_chain_hold|mid_chain_hold_abort|dense_tc_parity)$": 5/5 passed (48.4 s)
+mid_chain_parity --a3b-parity, exit 0:
+  type 1001 grid 24 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  type 1001 grid 16 (round-robin): T=1..8 compared, T-prefix 0, output projection in the chain
+  mid_chain_parity --a3b-parity: bitwise (244 launches, 4 of them stamped with every point in its record), 12 windows within the CPU reference
+
+End to end (A = main e6a0bf7d1, B = d3f69c950, this change on the same main)
+----------------------------------------------------------------------------
+Model pack: the published Qwen4-35B-A3B-NVFP4.basalt (jesdga/Qwen4-35B-A3B-Basalt at revision
+e986e975935d96b01f491dd9f9bf4ca9dce112d5, sha256 09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0)
+Power limit: 250 W
+Greedy identity:
+  tools/greedy_identity.py A B --model <model> -- --kv int8 --ple-io ram --pool-workers 4 --expert-cache 4000 --adapt-swaps 0 --peer-adapt-swaps 0
+  ref: 900 tokens, 3 requests
+  new: 900 tokens, 3 requests
+  GREEDY IDENTICAL
+basalt-bench, each run a fresh engine:
+  basalt-bench --engine <A or B> --model <model> -t conv,struct,prose -r 1 --seed 1 -o json -- --kv int8 --kv-resident 20480 --max-context 524288 --ple-io ram --vram-reserve-mib 200 --pool-workers 4 --expert-cache 4000 --adapt-swaps 0 --peer-adapt-swaps 0
+One discarded run of A preceded the eight measured runs. Tokens and accepted drafts were identical in every run
+(conv 1200 / 747, struct 7230 / 6253, prose 924 / 474).
+
+  run  conv ms/window (passes/s)  struct ms/window (passes/s)  prose ms/window (passes/s)
+  1 A  17.568 (56.92)             30.039 (33.29)               10.662 (93.79)
+  2 B  17.404 (57.46)             29.782 (33.58)               10.491 (95.32)
+  3 B  17.422 (57.40)             29.851 (33.50)               10.516 (95.09)
+  4 A  17.644 (56.68)             30.089 (33.23)               10.649 (93.91)
+  5 A  17.624 (56.74)             30.072 (33.25)               10.672 (93.70)
+  6 B  17.526 (57.06)             29.896 (33.45)               10.485 (95.38)
+  7 B  17.484 (57.20)             29.929 (33.41)               10.489 (95.34)
+  8 A  17.736 (56.38)             30.229 (33.08)               10.675 (93.67)
+  median A  17.634 (56.71)        30.081 (33.24)               10.667 (93.75)
+  median B  17.453 (57.30)        29.873 (33.47)               10.490 (95.33)
+  B vs A    -1.0%                 -0.7%                        -1.7%
+
+Same comparison at the default placement (auto-sized, adaptive tier): the same basalt-bench command without
+--expert-cache 4000 --adapt-swaps 0 --peer-adapt-swaps 0. One discarded run of A first. Tokens and accepted drafts
+identical in every run (conv 1090 / 693, struct 7230 / 6258, prose 776 / 381).
+
+  run  conv ms/window (passes/s)  struct ms/window (passes/s)  prose ms/window (passes/s)
+  1 A  11.270 (88.73)             12.877 (77.65)                9.384 (106.56)
+  2 B  11.097 (90.12)             12.663 (78.97)                9.236 (108.27)
+  3 B  11.063 (90.39)             12.652 (79.04)                9.227 (108.38)
+  4 A  11.217 (89.15)             12.868 (77.71)                9.393 (106.46)
+  5 A  11.197 (89.31)             12.863 (77.74)                9.403 (106.35)
+  6 B  11.132 (89.83)             12.661 (78.98)                9.228 (108.36)
+  7 B  11.069 (90.34)             12.653 (79.03)                9.218 (108.48)
+  8 A  11.227 (89.07)             12.873 (77.68)                9.390 (106.49)
+  median A  11.222 (89.11)        12.870 (77.70)                9.392 (106.47)
+  median B  11.083 (90.23)        12.657 (79.01)                9.228 (108.37)
+  B vs A    -1.2%                 -1.7%                         -1.7%
